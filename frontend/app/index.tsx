@@ -149,7 +149,7 @@ export default function HomeScreen() {
           
           <View style={styles.instructionsBox}>
             <Text style={styles.instructionsTitle}>Setup Instructions:</Text>
-            <Text style={styles.instructionsText}>1. Connect ESP8266 to power</Text>
+            <Text style={styles.instructionsText}>1. Connect Doser to power</Text>
             <Text style={styles.instructionsText}>2. Ensure phone is on same WiFi network</Text>
             <Text style={styles.instructionsText}>3. Tap "Search for Device"</Text>
           </View>
