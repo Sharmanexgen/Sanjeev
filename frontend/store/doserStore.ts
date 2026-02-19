@@ -99,7 +99,23 @@ export const useDoserStore = create<DoserState>((set, get) => ({
   searchForDevice: async () => {
     set({ isSearching: true });
     try {
-      // Try common mDNS name
+      // FIRST: Try AP mode IP (when ESP is in setup mode)
+      console.log('Trying AP mode: 192.168.4.1...');
+      const apResponse = await axios.get('http://192.168.4.1/api/status', { timeout: 3000 });
+      if (apResponse.data) {
+        set({ 
+          espIP: '192.168.4.1', 
+          isConnected: true,
+          systemStatus: apResponse.data
+        });
+        return;
+      }
+    } catch (error) {
+      console.log('Not in AP mode, trying mDNS...');
+    }
+    
+    try {
+      // Try common mDNS name (when connected to WiFi)
       const response = await axios.get('http://doser.local/api/status', { timeout: 3000 });
       if (response.data) {
         set({ 
@@ -119,26 +135,28 @@ export const useDoserStore = create<DoserState>((set, get) => ({
       throw new Error('Not connected to WiFi');
     }
     
-    // Try common local IPs (192.168.1.x range)
-    const baseIP = '192.168.1.';
-    for (let i = 100; i < 120; i++) {
-      try {
-        const testIP = baseIP + i;
-        const response = await axios.get(`http://${testIP}/api/status`, { timeout: 500 });
-        if (response.data) {
-          set({ 
-            espIP: testIP, 
-            isConnected: true,
-            systemStatus: response.data
-          });
-          return;
+    // Try common local IPs (192.168.1.x and 192.168.0.x ranges)
+    const ranges = ['192.168.1.', '192.168.0.'];
+    for (const baseIP of ranges) {
+      for (let i = 100; i < 120; i++) {
+        try {
+          const testIP = baseIP + i;
+          const response = await axios.get(`http://${testIP}/api/status`, { timeout: 500 });
+          if (response.data) {
+            set({ 
+              espIP: testIP, 
+              isConnected: true,
+              systemStatus: response.data
+            });
+            return;
+          }
+        } catch (error) {
+          // Continue searching
         }
-      } catch (error) {
-        // Continue searching
       }
     }
     
-    throw new Error('Device not found. Please enter IP manually.');
+    throw new Error('Device not found. Please connect to AquaDoser_Setup WiFi or enter IP manually.');
   },
   
   fetchChannels: async () => {

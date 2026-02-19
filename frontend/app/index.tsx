@@ -148,10 +148,12 @@ export default function HomeScreen() {
           <Text style={styles.setupSubtitle}>Premium Fertilizer Dosing System</Text>
           
           <View style={styles.instructionsBox}>
-            <Text style={styles.instructionsTitle}>Setup Instructions:</Text>
+            <Text style={styles.instructionsTitle}>First Time Setup:</Text>
             <Text style={styles.instructionsText}>1. Connect Doser to power</Text>
-            <Text style={styles.instructionsText}>2. Ensure phone is on same WiFi network</Text>
-            <Text style={styles.instructionsText}>3. Tap "Search for Device"</Text>
+            <Text style={styles.instructionsText}>2. Connect phone to "AquaDoser_Setup" WiFi</Text>
+            <Text style={styles.instructionsText}>   Password: doser123</Text>
+            <Text style={styles.instructionsText}>3. Tap "Search for Device" below</Text>
+            <Text style={styles.instructionsText}>4. Or tap "Enter IP Manually" → 192.168.4.1</Text>
           </View>
 
           <TouchableOpacity 
