@@ -67,6 +67,7 @@ interface DoserState {
   
   // Actions
   setESPIP: (ip: string) => void;
+  disconnect: () => void;
   searchForDevice: () => Promise<void>;
   fetchChannels: () => Promise<void>;
   fetchSettings: () => Promise<void>;
@@ -78,6 +79,7 @@ interface DoserState {
   updateSettings: (data: Partial<Settings>) => Promise<void>;
   getSchedule: (channelId: number) => Promise<ScheduleEntry[]>;
   saveSchedule: (channelId: number, schedules: ScheduleEntry[]) => Promise<void>;
+  scanWiFiNetworks: () => Promise<any[]>;
   configureWiFi: (ssid: string, password: string) => Promise<void>;
   restartDevice: () => Promise<void>;
 }
