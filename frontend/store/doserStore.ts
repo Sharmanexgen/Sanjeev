@@ -98,6 +98,10 @@ export const useDoserStore = create<DoserState>((set, get) => ({
     set({ espIP: ip, isConnected: true });
   },
   
+  disconnect: () => {
+    set({ espIP: null, isConnected: false, channels: [], settings: null, systemStatus: null });
+  },
+  
   searchForDevice: async () => {
     set({ isSearching: true });
     try {
