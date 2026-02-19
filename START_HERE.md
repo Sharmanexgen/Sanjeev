@@ -47,9 +47,9 @@
 # Click Upload
 ```
 
-### STEP 2: Power On
+### STEP 2: Power On Doser
 ```bash
-# Connect doser to 12V power
+# Connect Doser to power (12V supply)
 # LED turns BLUE (WiFi setup mode)
 # WiFi network appears: "AquaDoser_Setup"
 ```
@@ -98,7 +98,7 @@ A: Use Expo Go app for instant testing (no APK needed), or build APK with `./BUI
 A: Use Arduino IDE - open `aquarium_doser.ino` and click Upload
 
 **Q: Reset button not working?**
-A: It's a hardware button connected to RST pin on ESP8266 - short press restarts, long press factory resets
+A: It's a hardware button connected to RST pin on Doser - short press restarts, long press factory resets
 
 **Q: Can't find doser?**
 A: Check LED is green. Try manual IP entry. Use reset button to restart.
@@ -117,7 +117,7 @@ Software:
 - [ ] Arduino IDE installed
 - [ ] Expo Go app on phone
 - [ ] Firmware file ready
-- [ ] USB cable for ESP8266
+- [ ] USB cable for Doser
 
 ---
 

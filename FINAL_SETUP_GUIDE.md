@@ -205,7 +205,7 @@ eas build --platform android --profile preview
 
 - [ ] Wire all hardware (pumps, LED, reset button)
 - [ ] Upload firmware (`aquarium_doser.ino`)
-- [ ] Connect doser to power (LED shows blue)
+- [ ] Connect Doser to power (LED shows blue)
 - [ ] Install Expo Go app on phone
 - [ ] Run `yarn start` in frontend folder
 - [ ] Scan QR code

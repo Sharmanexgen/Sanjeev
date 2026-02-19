@@ -129,9 +129,9 @@ Open: /app/esp8266_firmware/aquarium_doser.ino
 Upload with Arduino IDE
 ```
 
-### STEP 2: Power On Doser
+### STEP 2: Connect Doser to Power
 ```
-Connect 12V power → LED turns BLUE
+Connect Doser to power (12V) → LED turns BLUE
 Creates WiFi: "AquaDoser_Setup"
 ```
 
