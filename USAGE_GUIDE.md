@@ -45,7 +45,7 @@ Power Supply:
 
 1. Install VS Code and PlatformIO extension
 2. Open `/app/esp8266_firmware` in VS Code
-3. Connect ESP8266 via USB
+3. Connect Doser via USB
 4. Update `upload_port` in `platformio.ini` if needed
 5. Click "Upload" in PlatformIO toolbar
 6. Wait for "SUCCESS" message
@@ -159,7 +159,7 @@ yarn android
 
 1. **Ensure Prerequisites:**
    - Phone and ESP8266 on same WiFi network
-   - ESP8266 powered on (LED should be GREEN)
+   - Doser powered on (LED should be GREEN)
 
 2. **Launch App:**
    - Opens to connection screen
@@ -492,7 +492,7 @@ yarn android
 **Immediate Actions:**
 1. **Cut power** to 12V supply
 2. OR tap Emergency Stop in app
-3. OR power cycle ESP8266
+3. OR power cycle Doser
 
 **After stopping:**
 - Check firmware uploaded correctly
