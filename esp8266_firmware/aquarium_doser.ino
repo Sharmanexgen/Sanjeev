@@ -5,6 +5,7 @@
  * - Pump 1: GPIO D5 (PWM)
  * - Pump 2: GPIO D6 (PWM)
  * - WS2812 LED: GPIO D2
+ * - Reset Button: Connected to RST pin (hardware reset)
  * - 12V 2A Power Supply
  * 
  * Features:
@@ -17,6 +18,12 @@
  * - Dosing history (last 100)
  * - OTA updates
  * - Calibration system
+ * - Hardware reset button for WiFi/settings reset
+ * 
+ * RESET BUTTON:
+ * - Short press (< 1 sec): Restart device
+ * - Long press (> 5 sec): Factory reset (clears WiFi and all settings)
+ * - Button connected between RST pin and GND
  */
 
 #include <ESP8266WiFi.h>
