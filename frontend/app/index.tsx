@@ -177,6 +177,14 @@ export default function HomeScreen() {
           >
             <Text style={styles.manualButtonText}>Enter IP Manually</Text>
           </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.wifiSetupButton}
+            onPress={() => router.push('/wifi-setup')}
+          >
+            <Ionicons name="wifi" size={20} color="#2196F3" />
+            <Text style={styles.wifiSetupButtonText}>Configure WiFi Settings</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Manual IP Modal */}
@@ -380,6 +388,22 @@ const styles = StyleSheet.create({
   manualButtonText: {
     color: '#2196F3',
     fontSize: 16,
+    fontWeight: '600',
+  },
+  wifiSetupButton: {
+    marginTop: 24,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#E0E0E0',
+    paddingTop: 24,
+  },
+  wifiSetupButtonText: {
+    color: '#2196F3',
+    fontSize: 15,
     fontWeight: '600',
   },
   header: {

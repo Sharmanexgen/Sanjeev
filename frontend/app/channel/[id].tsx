@@ -231,6 +231,14 @@ export default function ChannelScreen() {
           <TouchableOpacity style={styles.saveButton} onPress={handleSaveChannel}>
             <Text style={styles.saveButtonText}>Save Channel Info</Text>
           </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.calibrateButton} 
+            onPress={() => router.push(`/calibrate/${channelId}`)}
+          >
+            <Ionicons name="flask" size={20} color="#2196F3" />
+            <Text style={styles.calibrateButtonText}>Start Calibration Wizard</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Schedule Section */}
@@ -412,6 +420,21 @@ const styles = StyleSheet.create({
   },
   saveButtonText: {
     color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  calibrateButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#E3F2FD',
+    paddingVertical: 14,
+    borderRadius: 8,
+    marginTop: 12,
+    gap: 8,
+  },
+  calibrateButtonText: {
+    color: '#2196F3',
     fontSize: 16,
     fontWeight: '600',
   },
