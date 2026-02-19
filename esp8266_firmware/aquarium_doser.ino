@@ -841,6 +841,29 @@ void setupAPI() {
     }
   );
   
+  // POST /api/wifi/scan - Get available WiFi networks
+  server.on("/api/wifi/scan", HTTP_POST, [](AsyncWebServerRequest *request) {
+    StaticJsonDocument<2048> doc;
+    JsonArray networks = doc.createNestedArray("networks");
+    
+    // Scan for WiFi networks
+    int n = WiFi.scanNetworks();
+    
+    for (int i = 0; i < n && i < 20; i++) { // Max 20 networks
+      JsonObject network = networks.createNestedObject();
+      network["ssid"] = WiFi.SSID(i);
+      network["rssi"] = WiFi.RSSI(i);
+      network["encryption"] = (WiFi.encryptionType(i) == ENC_TYPE_NONE) ? "open" : "secured";
+      network["channel"] = WiFi.channel(i);
+    }
+    
+    WiFi.scanDelete();
+    
+    String response;
+    serializeJson(doc, response);
+    request->send(200, "application/json", response);
+  });
+  
   // POST /api/wifi/configure
   server.on("/api/wifi/configure", HTTP_POST, [](AsyncWebServerRequest *request) {}, NULL,
     [](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {

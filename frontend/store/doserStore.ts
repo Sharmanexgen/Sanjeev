@@ -240,6 +240,14 @@ export const useDoserStore = create<DoserState>((set, get) => ({
     await axios.post(`http://${espIP}/api/channel/${channelId}/schedule`, { schedules });
   },
   
+  scanWiFiNetworks: async () => {
+    const { espIP } = get();
+    if (!espIP) throw new Error('No device connected');
+    
+    const response = await axios.post(`http://${espIP}/api/wifi/scan`);
+    return response.data.networks || [];
+  },
+  
   configureWiFi: async (ssid: string, password: string) => {
     const { espIP } = get();
     if (!espIP) throw new Error('No device connected');
