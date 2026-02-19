@@ -42,6 +42,21 @@ export default function HomeScreen() {
   useEffect(() => {
     if (isConnected) {
       loadData();
+      
+      // Check if in AP mode and show WiFi setup
+      if (espIP === '192.168.4.1') {
+        setTimeout(() => {
+          Alert.alert(
+            'WiFi Setup Required',
+            'Doser is in setup mode. Configure WiFi to connect it to your network.',
+            [
+              { text: 'Later', style: 'cancel' },
+              { text: 'Configure Now', onPress: () => router.push('/wifi-setup') }
+            ]
+          );
+        }, 1000);
+      }
+      
       // Auto-refresh every 5 seconds
       const interval = setInterval(() => {
         fetchChannels().catch(() => {});
@@ -49,7 +64,7 @@ export default function HomeScreen() {
       }, 5000);
       return () => clearInterval(interval);
     }
-  }, [isConnected]);
+  }, [isConnected, espIP]);
 
   const loadData = async () => {
     try {
@@ -177,14 +192,6 @@ export default function HomeScreen() {
           >
             <Text style={styles.manualButtonText}>Enter IP Manually</Text>
           </TouchableOpacity>
-
-          <TouchableOpacity 
-            style={styles.wifiSetupButton}
-            onPress={() => router.push('/wifi-setup')}
-          >
-            <Ionicons name="wifi" size={20} color="#2196F3" />
-            <Text style={styles.wifiSetupButtonText}>Configure WiFi Settings</Text>
-          </TouchableOpacity>
         </View>
 
         {/* Manual IP Modal */}
@@ -241,9 +248,19 @@ export default function HomeScreen() {
             {systemStatus?.wifi_connected ? `✓ Connected to ${systemStatus.wifi_ssid}` : '⚠️ Offline'}
           </Text>
         </View>
-        <TouchableOpacity onPress={() => router.push('/settings')}>
-          <Ionicons name="settings-outline" size={28} color="#333" />
-        </TouchableOpacity>
+        <View style={styles.headerButtons}>
+          {espIP === '192.168.4.1' && (
+            <TouchableOpacity 
+              style={styles.wifiSetupHeaderButton}
+              onPress={() => router.push('/wifi-setup')}
+            >
+              <Ionicons name="wifi" size={24} color="#FF9800" />
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity onPress={() => router.push('/settings')}>
+            <Ionicons name="settings-outline" size={28} color="#333" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Channels List */}
@@ -253,6 +270,21 @@ export default function HomeScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
+        {/* AP Mode Warning */}
+        {espIP === '192.168.4.1' && (
+          <TouchableOpacity 
+            style={styles.apModeWarning}
+            onPress={() => router.push('/wifi-setup')}
+          >
+            <Ionicons name="warning" size={32} color="#FF9800" />
+            <View style={styles.apModeText}>
+              <Text style={styles.apModeTitle}>Setup Mode Active</Text>
+              <Text style={styles.apModeSubtitle}>Tap to configure WiFi and connect to your network</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={24} color="#FF9800" />
+          </TouchableOpacity>
+        )}
+
         {channels.length === 0 ? (
           <View style={styles.emptyState}>
             <Ionicons name="water-outline" size={64} color="#CCC" />
@@ -390,22 +422,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-  wifiSetupButton: {
-    marginTop: 24,
-    paddingVertical: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    borderTopWidth: 1,
-    borderTopColor: '#E0E0E0',
-    paddingTop: 24,
-  },
-  wifiSetupButtonText: {
-    color: '#2196F3',
-    fontSize: 15,
-    fontWeight: '600',
-  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -424,6 +440,40 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#666',
     marginTop: 4,
+  },
+  headerButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  wifiSetupHeaderButton: {
+    padding: 4,
+  },
+  apModeWarning: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF3E0',
+    marginHorizontal: 16,
+    marginTop: 16,
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#FF9800',
+    gap: 12,
+  },
+  apModeText: {
+    flex: 1,
+  },
+  apModeTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#E65100',
+    marginBottom: 4,
+  },
+  apModeSubtitle: {
+    fontSize: 13,
+    color: '#E65100',
+    lineHeight: 18,
   },
   scrollView: {
     flex: 1,
