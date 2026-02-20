@@ -23,12 +23,17 @@ export default function HomeScreen() {
   const {
     espIP,
     isConnected,
+    isDemoMode,
     channels,
     systemStatus,
+    connectionError,
     fetchChannels,
     fetchSystemStatus,
     manualDose,
     searchForDevice,
+    connectToIP,
+    enableDemoMode,
+    emergencyStop,
   } = useDoserStore();
   
   const [refreshing, setRefreshing] = useState(false);
@@ -38,13 +43,14 @@ export default function HomeScreen() {
   const [isSearching, setIsSearching] = useState(false);
   const [manualIPModal, setManualIPModal] = useState(false);
   const [manualIP, setManualIP] = useState('');
+  const [connectingIP, setConnectingIP] = useState(false);
 
   useEffect(() => {
     if (isConnected) {
       loadData();
       
       // Check if in AP mode and show WiFi setup
-      if (espIP === '192.168.4.1') {
+      if (espIP === '192.168.4.1' && !isDemoMode) {
         setTimeout(() => {
           Alert.alert(
             'WiFi Setup Required',
@@ -59,12 +65,14 @@ export default function HomeScreen() {
       
       // Auto-refresh every 5 seconds
       const interval = setInterval(() => {
-        fetchChannels().catch(() => {});
-        fetchSystemStatus().catch(() => {});
+        if (!isDemoMode) {
+          fetchChannels().catch(() => {});
+          fetchSystemStatus().catch(() => {});
+        }
       }, 5000);
       return () => clearInterval(interval);
     }
-  }, [isConnected, espIP]);
+  }, [isConnected, espIP, isDemoMode]);
 
   const loadData = async () => {
     try {
@@ -91,10 +99,10 @@ export default function HomeScreen() {
     } catch (error: any) {
       Alert.alert(
         'Device Not Found',
-        error.message || 'Could not find device automatically.',
+        'Could not find the Doser automatically.\n\nMake sure:\n• Your phone is on the same WiFi as the Doser\n• The Doser LED is GREEN (connected)\n\nYou can also enter the IP address manually.',
         [
-          { text: 'Try Again', onPress: handleSearch },
-          { text: 'Manual IP', onPress: () => setManualIPModal(true) },
+          { text: 'Enter IP Manually', onPress: () => setManualIPModal(true) },
+          { text: 'Try Demo Mode', onPress: handleDemoMode },
           { text: 'Cancel', style: 'cancel' },
         ]
       );
@@ -103,14 +111,36 @@ export default function HomeScreen() {
     }
   };
 
-  const handleManualIP = () => {
-    if (!manualIP) {
+  const handleManualIP = async () => {
+    if (!manualIP.trim()) {
       Alert.alert('Error', 'Please enter a valid IP address');
       return;
     }
-    useDoserStore.getState().setESPIP(manualIP);
-    setManualIPModal(false);
-    setManualIP('');
+    
+    setConnectingIP(true);
+    try {
+      const success = await connectToIP(manualIP.trim());
+      if (success) {
+        setManualIPModal(false);
+        setManualIP('');
+        Alert.alert('Success', 'Connected to Doser!');
+      } else {
+        Alert.alert('Connection Failed', `Could not connect to ${manualIP}.\n\nMake sure the IP is correct and the Doser is powered on.`);
+      }
+    } catch (error) {
+      Alert.alert('Error', 'Failed to connect. Please check the IP address.');
+    } finally {
+      setConnectingIP(false);
+    }
+  };
+
+  const handleDemoMode = () => {
+    enableDemoMode();
+    Alert.alert(
+      'Demo Mode Active',
+      'You can now explore all app features with simulated data.\n\nTo connect to a real device, go to Settings and disconnect.',
+      [{ text: 'OK' }]
+    );
   };
 
   const handleManualDose = (channelId: number) => {
@@ -130,18 +160,41 @@ export default function HomeScreen() {
 
     Alert.alert(
       'Confirm Dosing',
-      `Are you sure you want to dose ${volume}ml?\n\nThis will dispense fertilizer into your aquarium.`,
+      `Are you sure you want to dose ${volume}ml from ${channels[selectedChannel]?.name}?\n\nThis will dispense liquid into your aquarium.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Dose',
+          text: 'Dose Now',
+          style: 'destructive',
           onPress: async () => {
             try {
               await manualDose(selectedChannel, volume);
               setDoseModalVisible(false);
-              Alert.alert('Success', 'Manual dosing started');
+              Alert.alert('Success', `Dosing ${volume}ml started`);
             } catch (error: any) {
               Alert.alert('Error', error.message || 'Failed to start dosing');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleEmergencyStop = () => {
+    Alert.alert(
+      'Emergency Stop',
+      'This will immediately stop ALL pumps. Continue?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'STOP ALL',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await emergencyStop();
+              Alert.alert('Stopped', 'All pumps have been stopped');
+            } catch (error) {
+              Alert.alert('Error', 'Failed to stop pumps');
             }
           },
         },
@@ -153,23 +206,40 @@ export default function HomeScreen() {
     router.push(`/channel/${channelId}`);
   };
 
+  // Not connected screen
   if (!isConnected) {
     return (
       <SafeAreaView style={styles.container}>
         <StatusBar style="dark" />
-        <View style={styles.setupContainer}>
-          <Ionicons name="water-outline" size={80} color="#2196F3" />
+        <ScrollView contentContainerStyle={styles.setupContainer}>
+          <View style={styles.logoContainer}>
+            <Ionicons name="water" size={80} color="#2196F3" />
+          </View>
           <Text style={styles.setupTitle}>Aquarium Doser</Text>
           <Text style={styles.setupSubtitle}>Premium Fertilizer Dosing System</Text>
           
           <View style={styles.instructionsBox}>
-            <Text style={styles.instructionsTitle}>First Time Setup:</Text>
-            <Text style={styles.instructionsText}>1. Connect Doser to power</Text>
-            <Text style={styles.instructionsText}>2. Connect phone to "AquaDoser_Setup" WiFi</Text>
+            <Text style={styles.instructionsTitle}>How to Connect:</Text>
+            <Text style={styles.instructionsText}>
+              <Text style={styles.bold}>If LED is BLUE (Setup Mode):</Text>
+            </Text>
+            <Text style={styles.instructionsText}>1. Connect phone to "AquaDoser_Setup" WiFi</Text>
             <Text style={styles.instructionsText}>   Password: doser123</Text>
-            <Text style={styles.instructionsText}>3. Tap "Search for Device" below</Text>
-            <Text style={styles.instructionsText}>4. Or tap "Enter IP Manually" → 192.168.4.1</Text>
+            <Text style={styles.instructionsText}>2. Tap "Search for Device" below</Text>
+            <Text style={styles.instructionsText}></Text>
+            <Text style={styles.instructionsText}>
+              <Text style={styles.bold}>If LED is GREEN (Connected):</Text>
+            </Text>
+            <Text style={styles.instructionsText}>1. Connect phone to same WiFi as Doser</Text>
+            <Text style={styles.instructionsText}>2. Tap "Search for Device" or enter IP manually</Text>
           </View>
+
+          {connectionError && (
+            <View style={styles.errorBox}>
+              <Ionicons name="alert-circle" size={20} color="#D32F2F" />
+              <Text style={styles.errorText}>{connectionError}</Text>
+            </View>
+          )}
 
           <TouchableOpacity 
             style={styles.searchButton}
@@ -177,7 +247,10 @@ export default function HomeScreen() {
             disabled={isSearching}
           >
             {isSearching ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <>
+                <ActivityIndicator color="#FFFFFF" />
+                <Text style={styles.searchButtonText}>Searching...</Text>
+              </>
             ) : (
               <>
                 <Ionicons name="search" size={24} color="#FFFFFF" />
@@ -190,9 +263,25 @@ export default function HomeScreen() {
             style={styles.manualButton}
             onPress={() => setManualIPModal(true)}
           >
+            <Ionicons name="keypad-outline" size={20} color="#2196F3" />
             <Text style={styles.manualButtonText}>Enter IP Manually</Text>
           </TouchableOpacity>
-        </View>
+
+          <View style={styles.divider}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>or</Text>
+            <View style={styles.dividerLine} />
+          </View>
+
+          <TouchableOpacity 
+            style={styles.demoButton}
+            onPress={handleDemoMode}
+          >
+            <Ionicons name="play-circle-outline" size={20} color="#FF9800" />
+            <Text style={styles.demoButtonText}>Try Demo Mode</Text>
+          </TouchableOpacity>
+          <Text style={styles.demoHint}>Explore the app with simulated data</Text>
+        </ScrollView>
 
         {/* Manual IP Modal */}
         <Modal
@@ -203,8 +292,10 @@ export default function HomeScreen() {
         >
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
-              <Text style={styles.modalTitle}>Enter Device IP Address</Text>
-              <Text style={styles.modalSubtitle}>Example: 192.168.1.100 or doser.local</Text>
+              <Text style={styles.modalTitle}>Enter Device IP</Text>
+              <Text style={styles.modalSubtitle}>
+                Find the IP in your router's connected devices list, or check the serial monitor when the Doser boots.
+              </Text>
               
               <TextInput
                 style={styles.input}
@@ -213,7 +304,18 @@ export default function HomeScreen() {
                 placeholder="192.168.1.100"
                 keyboardType="url"
                 autoCapitalize="none"
+                autoCorrect={false}
               />
+              
+              <View style={styles.ipHints}>
+                <Text style={styles.ipHintTitle}>Common IPs:</Text>
+                <TouchableOpacity onPress={() => setManualIP('192.168.4.1')}>
+                  <Text style={styles.ipHintLink}>192.168.4.1 (AP Mode)</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => setManualIP('doser.local')}>
+                  <Text style={styles.ipHintLink}>doser.local (mDNS)</Text>
+                </TouchableOpacity>
+              </View>
 
               <View style={styles.modalButtons}>
                 <TouchableOpacity 
@@ -225,8 +327,13 @@ export default function HomeScreen() {
                 <TouchableOpacity 
                   style={[styles.modalButton, styles.confirmButton]}
                   onPress={handleManualIP}
+                  disabled={connectingIP}
                 >
-                  <Text style={styles.confirmButtonText}>Connect</Text>
+                  {connectingIP ? (
+                    <ActivityIndicator color="#FFF" size="small" />
+                  ) : (
+                    <Text style={styles.confirmButtonText}>Connect</Text>
+                  )}
                 </TouchableOpacity>
               </View>
             </View>
@@ -236,6 +343,7 @@ export default function HomeScreen() {
     );
   }
 
+  // Connected screen
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="dark" />
@@ -243,13 +351,19 @@ export default function HomeScreen() {
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerTitle}>Doser Summary</Text>
+          <Text style={styles.headerTitle}>
+            {isDemoMode ? 'Demo Mode' : 'Doser Summary'}
+          </Text>
           <Text style={styles.headerSubtitle}>
-            {systemStatus?.wifi_connected ? `✓ Connected to ${systemStatus.wifi_ssid}` : '⚠️ Offline'}
+            {isDemoMode 
+              ? '⚡ Simulated Data' 
+              : systemStatus?.wifi_connected 
+                ? `✓ ${systemStatus.ip_address}` 
+                : '⚠️ Offline'}
           </Text>
         </View>
         <View style={styles.headerButtons}>
-          {espIP === '192.168.4.1' && (
+          {espIP === '192.168.4.1' && !isDemoMode && (
             <TouchableOpacity 
               style={styles.wifiSetupHeaderButton}
               onPress={() => router.push('/wifi-setup')}
@@ -263,6 +377,16 @@ export default function HomeScreen() {
         </View>
       </View>
 
+      {/* Demo Mode Banner */}
+      {isDemoMode && (
+        <View style={styles.demoBanner}>
+          <Ionicons name="information-circle" size={20} color="#FF9800" />
+          <Text style={styles.demoBannerText}>
+            Demo mode - Go to Settings to connect to real device
+          </Text>
+        </View>
+      )}
+
       {/* Channels List */}
       <ScrollView
         style={styles.scrollView}
@@ -271,7 +395,7 @@ export default function HomeScreen() {
         }
       >
         {/* AP Mode Warning */}
-        {espIP === '192.168.4.1' && (
+        {espIP === '192.168.4.1' && !isDemoMode && (
           <TouchableOpacity 
             style={styles.apModeWarning}
             onPress={() => router.push('/wifi-setup')}
@@ -285,10 +409,21 @@ export default function HomeScreen() {
           </TouchableOpacity>
         )}
 
+        {/* Emergency Stop Button */}
+        {channels.some(ch => ch.is_dosing) && (
+          <TouchableOpacity 
+            style={styles.emergencyButton}
+            onPress={handleEmergencyStop}
+          >
+            <Ionicons name="stop-circle" size={24} color="#FFF" />
+            <Text style={styles.emergencyButtonText}>EMERGENCY STOP</Text>
+          </TouchableOpacity>
+        )}
+
         {channels.length === 0 ? (
           <View style={styles.emptyState}>
             <Ionicons name="water-outline" size={64} color="#CCC" />
-            <Text style={styles.emptyText}>No channels configured</Text>
+            <Text style={styles.emptyText}>Loading channels...</Text>
           </View>
         ) : (
           channels.map((channel) => (
@@ -301,14 +436,24 @@ export default function HomeScreen() {
           ))
         )}
 
-        {/* History Button */}
-        <TouchableOpacity 
-          style={styles.historyButton}
-          onPress={() => router.push('/history')}
-        >
-          <Ionicons name="time-outline" size={24} color="#2196F3" />
-          <Text style={styles.historyButtonText}>View Dosing History</Text>
-        </TouchableOpacity>
+        {/* Quick Actions */}
+        <View style={styles.quickActions}>
+          <TouchableOpacity 
+            style={styles.quickActionButton}
+            onPress={() => router.push('/history')}
+          >
+            <Ionicons name="time-outline" size={24} color="#2196F3" />
+            <Text style={styles.quickActionText}>History</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={styles.quickActionButton}
+            onPress={() => router.push('/settings')}
+          >
+            <Ionicons name="cog-outline" size={24} color="#2196F3" />
+            <Text style={styles.quickActionText}>Settings</Text>
+          </TouchableOpacity>
+        </View>
       </ScrollView>
 
       {/* Manual Dose Modal */}
@@ -335,6 +480,18 @@ export default function HomeScreen() {
             />
             <Text style={styles.inputHint}>Maximum: 10ml per dose</Text>
 
+            <View style={styles.quickVolumes}>
+              {[0.5, 1, 2, 5].map(vol => (
+                <TouchableOpacity 
+                  key={vol}
+                  style={styles.quickVolumeButton}
+                  onPress={() => setDoseVolume(vol.toString())}
+                >
+                  <Text style={styles.quickVolumeText}>{vol}ml</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
             <View style={styles.modalButtons}>
               <TouchableOpacity 
                 style={[styles.modalButton, styles.cancelButton]}
@@ -343,10 +500,10 @@ export default function HomeScreen() {
                 <Text style={styles.cancelButtonText}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity 
-                style={[styles.modalButton, styles.confirmButton]}
+                style={[styles.modalButton, styles.doseConfirmButton]}
                 onPress={confirmManualDose}
               >
-                <Text style={styles.confirmButtonText}>Dose</Text>
+                <Text style={styles.confirmButtonText}>Dose Now</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -362,16 +519,24 @@ const styles = StyleSheet.create({
     backgroundColor: '#F5F5F5',
   },
   setupContainer: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
+  },
+  logoContainer: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: '#E3F2FD',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
   },
   setupTitle: {
     fontSize: 28,
     fontWeight: '700',
     color: '#333',
-    marginTop: 24,
   },
   setupSubtitle: {
     fontSize: 16,
@@ -382,7 +547,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#E3F2FD',
     padding: 20,
     borderRadius: 12,
-    marginTop: 32,
+    marginTop: 24,
     width: '100%',
   },
   instructionsTitle: {
@@ -393,8 +558,28 @@ const styles = StyleSheet.create({
   },
   instructionsText: {
     fontSize: 14,
-    color: '#666',
-    marginVertical: 4,
+    color: '#555',
+    marginVertical: 2,
+    lineHeight: 20,
+  },
+  bold: {
+    fontWeight: '700',
+    color: '#333',
+  },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFEBEE',
+    padding: 12,
+    borderRadius: 8,
+    marginTop: 16,
+    width: '100%',
+    gap: 8,
+  },
+  errorText: {
+    flex: 1,
+    fontSize: 13,
+    color: '#D32F2F',
   },
   searchButton: {
     backgroundColor: '#2196F3',
@@ -404,7 +589,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     paddingHorizontal: 32,
     borderRadius: 12,
-    marginTop: 32,
+    marginTop: 24,
     width: '100%',
     gap: 12,
   },
@@ -414,13 +599,53 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   manualButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginTop: 16,
     paddingVertical: 12,
+    gap: 8,
   },
   manualButtonText: {
     color: '#2196F3',
     fontSize: 16,
     fontWeight: '600',
+  },
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    marginVertical: 20,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#DDD',
+  },
+  dividerText: {
+    paddingHorizontal: 16,
+    color: '#999',
+    fontSize: 14,
+  },
+  demoButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF3E0',
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#FF9800',
+    gap: 8,
+  },
+  demoButtonText: {
+    color: '#E65100',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  demoHint: {
+    fontSize: 12,
+    color: '#999',
+    marginTop: 8,
   },
   header: {
     flexDirection: 'row',
@@ -449,6 +674,18 @@ const styles = StyleSheet.create({
   wifiSetupHeaderButton: {
     padding: 4,
   },
+  demoBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFF3E0',
+    padding: 10,
+    gap: 8,
+  },
+  demoBannerText: {
+    fontSize: 13,
+    color: '#E65100',
+  },
   apModeWarning: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -475,6 +712,22 @@ const styles = StyleSheet.create({
     color: '#E65100',
     lineHeight: 18,
   },
+  emergencyButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#D32F2F',
+    marginHorizontal: 16,
+    marginTop: 16,
+    padding: 16,
+    borderRadius: 12,
+    gap: 8,
+  },
+  emergencyButtonText: {
+    color: '#FFF',
+    fontSize: 18,
+    fontWeight: '700',
+  },
   scrollView: {
     flex: 1,
   },
@@ -488,20 +741,25 @@ const styles = StyleSheet.create({
     color: '#999',
     marginTop: 16,
   },
-  historyButton: {
+  quickActions: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    padding: 16,
+    gap: 16,
+  },
+  quickActionButton: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 16,
-    marginHorizontal: 16,
-    marginVertical: 16,
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
     borderWidth: 2,
     borderColor: '#2196F3',
     gap: 8,
   },
-  historyButtonText: {
+  quickActionText: {
     color: '#2196F3',
     fontSize: 16,
     fontWeight: '600',
@@ -516,7 +774,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
     padding: 24,
-    width: '85%',
+    width: '90%',
     maxWidth: 400,
   },
   modalTitle: {
@@ -539,7 +797,7 @@ const styles = StyleSheet.create({
   input: {
     backgroundColor: '#F5F5F5',
     borderRadius: 8,
-    padding: 12,
+    padding: 14,
     fontSize: 16,
     borderWidth: 1,
     borderColor: '#E0E0E0',
@@ -548,11 +806,45 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#999',
     marginTop: 4,
+  },
+  ipHints: {
+    marginTop: 16,
+    padding: 12,
+    backgroundColor: '#F5F5F5',
+    borderRadius: 8,
+  },
+  ipHintTitle: {
+    fontSize: 12,
+    color: '#666',
+    marginBottom: 8,
+  },
+  ipHintLink: {
+    fontSize: 14,
+    color: '#2196F3',
+    paddingVertical: 4,
+  },
+  quickVolumes: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 16,
     marginBottom: 20,
+    gap: 8,
+  },
+  quickVolumeButton: {
+    flex: 1,
+    paddingVertical: 10,
+    backgroundColor: '#E3F2FD',
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  quickVolumeText: {
+    color: '#1976D2',
+    fontWeight: '600',
   },
   modalButtons: {
     flexDirection: 'row',
     gap: 12,
+    marginTop: 8,
   },
   modalButton: {
     flex: 1,
@@ -569,6 +861,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   confirmButton: {
+    backgroundColor: '#2196F3',
+  },
+  doseConfirmButton: {
     backgroundColor: '#4CAF50',
   },
   confirmButtonText: {
